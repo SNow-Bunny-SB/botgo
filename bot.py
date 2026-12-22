@@ -8,6 +8,10 @@ class KeepAliveHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b"BotGo is alive!")
 
+    def do_HEAD(self):
+        self.send_response(200)
+        self.end_headers()
+
 def run_keep_alive():
     port = int(os.environ.get("PORT", 10000))
     HTTPServer(("0.0.0.0", port), KeepAliveHandler).serve_forever()
