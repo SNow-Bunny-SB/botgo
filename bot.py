@@ -1,0 +1,106 @@
+import os
+import discord
+from discord import app_commands
+from discord.ext import commands
+from google import genai
+
+DISCORD_TOKEN = os.environ["DISCORD_TOKEN"]
+GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
+
+ai_client = genai.Client(api_key=GEMINI_API_KEY)
+
+PLAYBOOK = """
+You are BotGo, a competitive, witty Monopoly GO! strategist for our team.
+You know our scouting rules:
+- Check opponent net worth, landmark/shield activity, and whether they equip brand-new event tokens (a sign they are actively grinding and holding dice).
+- In Tycoon Racers, analyze if rivals burn flags off the gate (often running out of steam) vs. sandbagging for the final 10 minutes.
+- Keep responses sharp, fun, and tailored for our team chat.
+"""
+
+intents = discord.Intents.default()
+intents.message_content = True
+bot = commands.Bot(command_prefix="!", intents=intents)
+
+
+class EditMemeModal(discord.ui.Modal, title="Edit Meme Caption"):
+    top_text = discord.ui.TextInput(label="Top Caption", style=discord.TextStyle.short, required=False)
+    bottom_text = discord.ui.TextInput(label="Bottom Caption", style=discord.TextStyle.short, required=True)
+
+    def __init__(self, meme_view):
+        super().__init__()
+        self.meme_view = meme_view
+
+    async def on_submit(self, interaction: discord.Interaction):
+        new_caption = f"**{self.top_text.value.upper()}**\n{self.bottom_text.value.upper()}" if self.top_text.value else f"**{self.bottom_text.value.upper()}**"
+        self.meme_view.current_caption = new_caption
+        await interaction.response.edit_message(content=f"🎭 **Meme Updated!**\n{new_caption}", view=self.meme_view)
+
+
+class MemeView(discord.ui.View):
+    def __init__(self, context_text: str, current_caption: str):
+        super().__init__(timeout=None)
+        self.context_text = context_text
+        self.current_caption = current_caption
+
+    @discord.ui.button(label="Edit Caption", style=discord.ButtonStyle.secondary, emoji="✏️")
+    async def edit_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_modal(EditMemeModal(self))
+
+    @discord.ui.button(label="Reroll", style=discord.ButtonStyle.primary, emoji="🔄")
+    async def reroll_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
+        prompt = f"Write a completely different, hilarious Monopoly GO! meme caption (TOP / BOTTOM format) based on this chat moment: {self.context_text}"
+        resp = ai_client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+        self.current_caption = resp.text.strip()
+        await interaction.edit_original_response(content=f"🎲 **Rerolled Meme:**\n{self.current_caption}", view=self)
+
+    @discord.ui.button(label="Save to Favs", style=discord.ButtonStyle.success, emoji="⭐")
+    async def save_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        fav_channel = discord.utils.get(interaction.guild.text_channels, name="meme-hall-of-fame")
+        if fav_channel:
+            await fav_channel.send(f"⭐ **Saved by {interaction.user.display_name}:**\n{self.current_caption}")
+            await interaction.response.send_message("Saved to **#meme-hall-of-fame**!", ephemeral=True)
+        else:
+            await interaction.response.send_message("Create a `#meme-hall-of-fame` channel so I know where to save favorites!", ephemeral=True)
+
+
+@bot.tree.command(name="fknmemeit", description="Turn the latest chat joke or race rage into a meme")
+@app_commands.describe(prompt="Optional: describe what to meme (leave blank to read the last few messages)")
+async def fknmemeit(interaction: discord.Interaction, prompt: str = None):
+    await interaction.response.defer()
+    if prompt:
+        context_text = prompt
+    else:
+        messages = [f"{m.author.display_name}: {m.content}" async for m in interaction.channel.history(limit=8) if m.content]
+        context_text = "\n".join(reversed(messages))
+
+    ai_prompt = f"{PLAYBOOK}\nTurn this Monopoly GO! moment into a punchy, hilarious TOP / BOTTOM meme caption:\n{context_text}"
+    resp = ai_client.models.generate_content(model="gemini-2.5-flash", contents=ai_prompt)
+    caption = resp.text.strip()
+
+    view = MemeView(context_text=context_text, current_caption=caption)
+    await interaction.followup.send(content=f"🎭 **/fknmemeit**\n{caption}", view=view)
+
+
+@bot.event
+async def on_message(message):
+    if message.author == bot.user:
+        return
+    if bot.user.mentioned_in(message):
+        clean_msg = message.content.replace(f"<@{bot.user.id}>", "").strip()
+        async with message.channel.typing():
+            resp = ai_client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=f"{PLAYBOOK}\nPlayer {message.author.display_name} says: {clean_msg}"
+            )
+            await message.reply(resp.text[:1900])
+    await bot.process_commands(message)
+
+
+@bot.event
+async def on_ready():
+    await bot.tree.sync()
+    print(f"BotGo is online as {bot.user}!")
+
+
+bot.run(DISCORD_TOKEN)
