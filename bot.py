@@ -114,6 +114,72 @@ async def on_message(message):
             await message.reply(resp.text[:1900])
     await bot.process_commands(message)
 
+import random
+import discord
+from discord import app_commands
+from renderer import THEMES_DATA, render_trade_card
+
+class TradeThemeView(discord.ui.View):
+    def __init__(self, player_name: str, sends_used: int, offering: list[str], seeking: list[str]):
+        super().__init__(timeout=180)
+        self.player_name = player_name
+        self.sends_used = sends_used
+        self.offering = offering
+        self.seeking = seeking
+        self.palette_id = "palette_07"
+        self.font_id = "bold_impact"
+
+        options = [
+            discord.SelectOption(label=p["label"], value=p["id"], description=p["vibe"][:90])
+            for p in THEMES_DATA["color_palettes"]
+        ]
+        select = discord.ui.Select(placeholder="Pick a Comic Theme...", options=options)
+        select.callback = self.on_palette_select
+        self.add_item(select)
+
+    async def refresh_card(self, interaction: discord.Interaction):
+        buf = render_trade_card(
+            self.player_name, self.sends_used, self.offering, self.seeking,
+            palette_id=self.palette_id, font_id=self.font_id
+        )
+        file = discord.File(buf, filename="trade_card.png")
+        await interaction.response.edit_message(attachments=[file], view=self)
+
+    async def on_palette_select(self, interaction: discord.Interaction):
+        self.palette_id = interaction.data["values"][0]
+        await self.refresh_card(interaction)
+
+    @discord.ui.button(label="Hero Me", style=discord.ButtonStyle.success, emoji="🦸")
+    async def hero_me(self, interaction: discord.Interaction, button: discord.ui.Button):
+        hero_palettes = [p["id"] for p in THEMES_DATA["color_palettes"] if p["alignment"] in ("hero", "both")]
+        self.palette_id = random.choice(hero_palettes)
+        await self.refresh_card(interaction)
+
+    @discord.ui.button(label="Villain Me", style=discord.ButtonStyle.danger, emoji="🦹")
+    async def villain_me(self, interaction: discord.Interaction, button: discord.ui.Button):
+        villain_palettes = [p["id"] for p in THEMES_DATA["color_palettes"] if p["alignment"] in ("villain", "both")]
+        self.palette_id = random.choice(villain_palettes)
+        await self.refresh_card(interaction)
+
+@bot.tree.command(name="trade_card", description="Generate a live 1:1 trade card with custom comic themes")
+@app_commands.describe(
+    offering="Comma-separated dupes you can send (e.g. Red Skull 4★, Iceman 4★)",
+    seeking="Comma-separated stickers you need",
+    sends_used="How many of your 5 daily sends you already used (0-5)"
+)
+async def trade_card(
+    interaction: discord.Interaction,
+    offering: str,
+    seeking: str,
+    sends_used: int = 0
+):
+    offer_list = [x.strip() for x in offering.split(",") if x.strip()]
+    seek_list = [x.strip() for x in seeking.split(",") if x.strip()]
+    view = TradeThemeView(interaction.user.display_name, sends_used, offer_list, seek_list)
+    buf = render_trade_card(interaction.user.display_name, sends_used, offer_list, seek_list)
+    file = discord.File(buf, filename="trade_card.png")
+    await interaction.response.send_message(file=file, view=view)
+
 
 @bot.event
 async def on_ready():
