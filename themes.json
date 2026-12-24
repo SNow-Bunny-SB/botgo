@@ -1,0 +1,293 @@
+{
+  "system_name": "Unbranded_Comic_Template_System",
+  "safety_rules": {
+    "strictly_prohibited": [
+      "Copyrighted character names",
+      "Trademarked superhero/villain titles",
+      "Proprietary chest emblems or logos",
+      "Brand names"
+    ],
+    "allowed_tropes": [
+      { "name": "Generic spiderwebs", "alignment": "hero" },
+      { "name": "Claw slashes", "alignment": "both" },
+      { "name": "Halftone dot patterns", "alignment": "both" },
+      { "name": "Speech bubbles", "alignment": "both" },
+      { "name": "Starbursts", "alignment": "both" },
+      { "name": "Lightning bolts", "alignment": "both" },
+      { "name": "Geometric tech/hexagons", "alignment": "hero" },
+      { "name": "Celestial orbits and magic sparks", "alignment": "villain" }
+    ]
+  },
+  "color_palettes": [
+    {
+      "id": "palette_01",
+      "label": "Cherry Blossom & Charcoal",
+      "alignment": "hero",
+      "asset_file": "palette_01.png",
+      "vibe": "Playful, fourth-wall-breaking, pastel pop",
+      "colors": {
+        "bg": "#F4C2D7",
+        "card_bg": "#FFFFFF",
+        "text": "#2B2D31",
+        "accent": "#D81B60",
+        "secondary": "#2B2D31"
+      },
+      "motifs": [
+        { "name": "speech bubbles", "alignment": "both" },
+        { "name": "halftone dots", "alignment": "both" },
+        { "name": "four-point sparkles", "alignment": "hero" }
+      ]
+    },
+    {
+      "id": "palette_02",
+      "label": "Emerald, Forest & Royal Purple",
+      "alignment": "hero",
+      "asset_file": "palette_02.png",
+      "vibe": "Strong, bold, balanced classic hero",
+      "colors": {
+        "bg": "#1A3D2B",
+        "card_bg": "#11281C",
+        "text": "#FFFFFF",
+        "accent": "#00A86B",
+        "secondary": "#6A1B9A"
+      },
+      "motifs": [
+        { "name": "geometric scales", "alignment": "hero" },
+        { "name": "minimalist shield outlines", "alignment": "hero" },
+        { "name": "clean grid lines", "alignment": "both" }
+      ]
+    },
+    {
+      "id": "palette_03",
+      "label": "Neon Spider & Pitch Black",
+      "alignment": "hero",
+      "asset_file": "palette_03.png",
+      "vibe": "Modern, edgy, electric cyber-acrobat",
+      "colors": {
+        "bg": "#111115",
+        "card_bg": "#1A1A22",
+        "text": "#FFFFFF",
+        "accent": "#FF2A85",
+        "secondary": "#00D2FF"
+      },
+      "motifs": [
+        { "name": "corner spiderwebs", "alignment": "hero" },
+        { "name": "hood silhouettes", "alignment": "both" },
+        { "name": "chromatic aberration lines", "alignment": "both" }
+      ]
+    },
+    {
+      "id": "palette_04",
+      "label": "Crimson & Chaos",
+      "alignment": "villain",
+      "asset_file": "palette_04.png",
+      "vibe": "Mystical, dramatic, reality-bending magic",
+      "colors": {
+        "bg": "#4A0E17",
+        "card_bg": "#2B080D",
+        "text": "#FFFFFF",
+        "accent": "#E60026",
+        "secondary": "#FF3399"
+      },
+      "motifs": [
+        { "name": "glowing energy rings", "alignment": "both" },
+        { "name": "mystic sparks", "alignment": "villain" },
+        { "name": "ethereal wisps", "alignment": "villain" }
+      ]
+    },
+    {
+      "id": "palette_05",
+      "label": "Claw & Cobalt",
+      "alignment": "both",
+      "asset_file": "palette_05.png",
+      "vibe": "Gritty, rugged, feral vigilante",
+      "colors": {
+        "bg": "#0A0A0C",
+        "card_bg": "#1B365D",
+        "text": "#FFFFFF",
+        "accent": "#FFC72C",
+        "secondary": "#A6B1B9"
+      },
+      "motifs": [
+        { "name": "triple slash marks", "alignment": "both" },
+        { "name": "metallic diamond textures", "alignment": "both" },
+        { "name": "jagged borders", "alignment": "villain" }
+      ]
+    },
+    {
+      "id": "palette_06",
+      "label": "Armor & Arc",
+      "alignment": "hero",
+      "asset_file": "palette_06.png",
+      "vibe": "High-tech, sleek, armored futurist",
+      "colors": {
+        "bg": "#22252A",
+        "card_bg": "#16181C",
+        "text": "#FFFFFF",
+        "accent": "#00E5FF",
+        "secondary": "#E5A93B"
+      },
+      "motifs": [
+        { "name": "hexagon tech grids", "alignment": "hero" },
+        { "name": "circular HUD rings", "alignment": "hero" },
+        { "name": "circuit lines", "alignment": "both" }
+      ]
+    },
+    {
+      "id": "palette_07",
+      "label": "Cosmic Sovereign",
+      "alignment": "villain",
+      "asset_file": "palette_07.png",
+      "vibe": "Regal, galactic, imposing villain",
+      "colors": {
+        "bg": "#110F18",
+        "card_bg": "#3B185F",
+        "text": "#FFFFFF",
+        "accent": "#F2A900",
+        "secondary": "#8E44AD"
+      },
+      "motifs": [
+        { "name": "celestial orbits", "alignment": "villain" },
+        { "name": "starbursts", "alignment": "both" },
+        { "name": "cosmic dust", "alignment": "villain" }
+      ]
+    },
+    {
+      "id": "palette_08",
+      "label": "Toxic Alchemist",
+      "alignment": "villain",
+      "asset_file": "palette_08.png",
+      "vibe": "Chaotic, mad-scientist, nocturnal menace",
+      "colors": {
+        "bg": "#1A1D20",
+        "card_bg": "#23272B",
+        "text": "#FFFFFF",
+        "accent": "#39FF14",
+        "secondary": "#6C2DC7"
+      },
+      "motifs": [
+        { "name": "bubbling flasks", "alignment": "villain" },
+        { "name": "wispy smoke", "alignment": "villain" },
+        { "name": "hazard stripes", "alignment": "both" }
+      ]
+    },
+    {
+      "id": "palette_09",
+      "label": "Glacial Monarch",
+      "alignment": "villain",
+      "asset_file": "palette_09.png",
+      "vibe": "Cold, aristocratic, sharp elemental",
+      "colors": {
+        "bg": "#0F2537",
+        "card_bg": "#16354E",
+        "text": "#F4FBFF",
+        "accent": "#7CE8FF",
+        "secondary": "#C81D25"
+      },
+      "motifs": [
+        { "name": "geometric ice crystals", "alignment": "both" },
+        { "name": "frost fractures", "alignment": "villain" },
+        { "name": "sharp shards", "alignment": "villain" }
+      ]
+    }
+  ],
+  "typography_presets": {
+    "bold_and_comic": [
+      {
+        "id": "bold_impact",
+        "label": "Bold Impact",
+        "alignment": "hero",
+        "google_font": "Bangers",
+        "weight": 400,
+        "style": "Heavy, condensed, slightly italicized uppercase action title"
+      },
+      {
+        "id": "tech_display",
+        "label": "Tech Display",
+        "alignment": "both",
+        "google_font": "Orbitron",
+        "weight": 700,
+        "style": "Sleek, geometric, futuristic angular sci-fi sans-serif"
+      },
+      {
+        "id": "noir_grunge",
+        "label": "Noir Grunge",
+        "alignment": "villain",
+        "google_font": "Rubik Glitch",
+        "weight": 400,
+        "style": "Distressed, rough-edged vigilante display"
+      },
+      {
+        "id": "classic_narrative",
+        "label": "Classic Narrative",
+        "alignment": "both",
+        "google_font": "Comic Neue",
+        "weight": 700,
+        "style": "Clean, legible uppercase comic book dialogue lettering"
+      }
+    ],
+    "refined_and_feminine_non_bold": [
+      {
+        "id": "mystic_serif",
+        "label": "Mystic Serif",
+        "alignment": "villain",
+        "google_font": "Cormorant Garamond",
+        "weight": 400,
+        "style": "Light italic, ethereal, high-contrast editorial serif"
+      },
+      {
+        "id": "airy_modern",
+        "label": "Airy Modern",
+        "alignment": "hero",
+        "google_font": "Poppins",
+        "weight": 300,
+        "style": "Light, clean, modern rounded geometric sans-serif"
+      },
+      {
+        "id": "delicate_script",
+        "label": "Delicate Script",
+        "alignment": "both",
+        "google_font": "Sacramento",
+        "weight": 400,
+        "style": "Flowing, feminine handwritten signature script"
+      },
+      {
+        "id": "casual_journal",
+        "label": "Casual Journal",
+        "alignment": "hero",
+        "google_font": "Architects Daughter",
+        "weight": 400,
+        "style": "Light, neat, casual comic journal hand-lettering"
+      }
+    ]
+  },
+  "adaptive_layout_engine": {
+    "aspect_ratio_lock": "16:9",
+    "rules_by_item_count": {
+      "sparse_1_to_3_items": {
+        "min_items": 1,
+        "max_items": 3,
+        "columns": 3,
+        "padding_px": 32,
+        "font_scale": 1.25,
+        "icon_accents": "full corner overlays + background halftone watermarks"
+      },
+      "medium_4_to_8_items": {
+        "min_items": 4,
+        "max_items": 8,
+        "columns": 4,
+        "padding_px": 20,
+        "font_scale": 1.0,
+        "icon_accents": "subtle corner icons + header divider"
+      },
+      "dense_9_to_15_items": {
+        "min_items": 9,
+        "max_items": 15,
+        "columns": 5,
+        "padding_px": 12,
+        "font_scale": 0.85,
+        "icon_accents": "minimalist badge or border tint only (prevent clutter)"
+      }
+    }
+  }
+}
