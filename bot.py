@@ -179,7 +179,113 @@ async def trade_card(
     buf = render_trade_card(interaction.user.display_name, sends_used, offer_list, seek_list)
     file = discord.File(buf, filename="trade_card.png")
     await interaction.response.send_message(file=file, view=view)
+import json
+from google.genai import types
+from albums import update_from_scan, log_trade, get_account_summary, find_dupes
 
+@bot.tree.command(name="scan_album", description="Upload an album screenshot or short video to update your dupes/needs")
+@app_commands.describe(
+    media="Screenshot or short screen recording (.mp4/.mov/.png/.jpg)",
+    account="Name your account (e.g. Main, Alt 1, Baby, iPad)"
+)
+async def scan_album(
+    interaction: discord.Interaction,
+    media: discord.Attachment,
+    account: str = "Main"
+):
+    await interaction.response.defer(thinking=True)
+
+    if media.size > 20 * 1024 * 1024:
+        await interaction.followup.send("That clip is a little big (over 20 MB). Try trimming it shorter or uploading screenshots!")
+        return
+
+    raw_bytes = await media.read()
+    mime_type = media.content_type or "application/octet-stream"
+
+    prompt = (
+        "Analyze this Monopoly GO! album screenshot or video. "
+        "Extract ONLY duplicate stickers (stickers showing +1, +2, +3, etc.) and missing stickers (grayed out / 0 count). "
+        "Return STRICT JSON with this exact format and no extra commentary:\n"
+        '{"dupes": {"Sticker Name 4★": 2}, "missing": ["Other Sticker 4★"]}'
+    )
+
+    try:
+        resp = ai_client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=[
+                types.Part.from_bytes(data=raw_bytes, mime_type=mime_type),
+                prompt
+            ]
+        )
+        text = resp.text.strip()
+        if text.startswith("```"):
+            text = text.strip("`").replace("json", "", 1).strip()
+        parsed = json.loads(text)
+    except Exception as e:
+        await interaction.followup.send(f"Couldn't parse that album clip cleanly yet (`{e}`). Try a clearer screenshot or shorter clip!")
+        return
+
+    acct_name = account.strip() or "Main"
+    acct_data = update_from_scan(
+        interaction.user.id,
+        acct_name,
+        parsed.get("dupes", {}),
+        parsed.get("missing", [])
+    )
+
+    dupe_count = sum(acct_data["dupes"].values())
+    miss_count = len(acct_data["missing"])
+    sends_left = 5 - acct_data["sends_used"]
+
+    await interaction.followup.send(
+        f"**{acct_name} Album Updated!**\n"
+        f"• Dupes tracked: **{dupe_count}** ({len(acct_data['dupes'])} unique)\n"
+        f"• Missing tracked: **{miss_count}**\n"
+        f"• Sends left today: **{sends_left}/5**\n"
+        f"Log a trade anytime with `/traded` or search dupes with `/who_has`!"
+    )
+
+@bot.tree.command(name="traded", description="Log a completed trade (even with a stranger!) to update your album")
+@app_commands.describe(
+    gave="The sticker you sent (e.g. Red Skull 4★)",
+    got="The sticker you received (e.g. Tangled 4★)",
+    with_who="Who you traded with (e.g. joebob)",
+    account="Which of your accounts made the trade (default: Main)"
+)
+async def traded(
+    interaction: discord.Interaction,
+    gave: str,
+    got: str,
+    with_who: str = "stranger",
+    account: str = "Main"
+):
+    acct_name = account.strip() or "Main"
+    acct_data = log_trade(interaction.user.id, acct_name, gave, got, with_who)
+    sends_left = 5 - acct_data["sends_used"]
+
+    await interaction.response.send_message(
+        f"**Trade Logged for {acct_name}!**\n"
+        f"• Sent: **{gave}** *(removed 1 dupe)*\n"
+        f"• Got: **{got}** *(cleared from missing)*\n"
+        f"• Traded with: **{with_who}**\n"
+        f"• Daily sends left: **{sends_left}/5**"
+    )
+
+@bot.tree.command(name="who_has", description="Find which teammate has a duplicate sticker to trade")
+@app_commands.describe(sticker="Sticker name to search for (e.g. Red Skull)")
+async def who_has(interaction: discord.Interaction, sticker: str):
+    matches = find_dupes(sticker)
+    if not matches:
+        await interaction.response.send_message(f"No teammates have **{sticker}** logged as a dupe yet.")
+        return
+
+    lines = [
+        f"• <@{m['user_id']}> (**{m['account']}**) — **{m['sticker']}** (x{m['count']}, {m['sends_left']}/5 sends left)"
+        for m in matches[:15]
+    ]
+    await interaction.response.send_message(
+        f"**Teammates with `{sticker}`:**\n" + "\n".join(lines)
+    )
 
 @bot.event
 async def on_ready():
