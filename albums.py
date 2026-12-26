@@ -36,12 +36,13 @@ def _get_account(db: dict, user_id: str, account: str) -> dict:
         acct["sends_date"] = _today_str()
     return acct
 
-def update_from_scan(user_id: str, account: str, dupes: dict, missing: list[str]) -> dict:
-    db = load_db()
-    acct = _get_account(db, str(user_id), account)
-    acct["dupes"] = {k.strip(): int(v) for k, v in dupes.items() if int(v) > 0}
-    acct["missing"] = [m.strip() for m in missing if m.strip()]
-    save_db(db)
+def update_from_scan(user_id, account, dupes, missing, sets=None):
+    # ... keep your existing account lookup/init logic ...
+    acct["dupes"] = dupes
+    acct["missing"] = missing
+    if sets is not None:
+        acct["sets"] = sets
+    save_data()  # or your existing save call
     return acct
 
 def log_trade(user_id: str, account: str, gave: str, got: str, with_who: str = "stranger") -> dict:
