@@ -37,12 +37,13 @@ def _get_account(db: dict, user_id: str, account: str) -> dict:
     return acct
 
 def update_from_scan(user_id, account, dupes, missing, sets=None):
-    # ... keep your existing account lookup/init logic ...
+    db = load_db()
+    acct = _get_account(db, str(user_id), account)
     acct["dupes"] = dupes
     acct["missing"] = missing
     if sets is not None:
         acct["sets"] = sets
-    save_data()  # or your existing save call
+    save_db(db)
     return acct
 
 def log_trade(user_id: str, account: str, gave: str, got: str, with_who: str = "stranger") -> dict:
