@@ -183,6 +183,46 @@ import json
 from google.genai import types
 from albums import update_from_scan, log_trade, get_account_summary, find_dupes
 
+@bot.tree.command(name="import_album", description="Import an album directly from JSON (full sets or dupes/missing).")
+@app_commands.describe(account="Account name (e.g., dyingxstar)", data="Paste your album JSON here")
+async def import_album(interaction: discord.Interaction, account: str, data: str):
+    await interaction.response.defer(ephemeral=True)
+    text = data.strip()
+    dupes = {}
+    missing = []
+
+    try:
+        parsed = json.loads(text)
+        if "sets" in parsed:
+            for set_data in parsed["sets"].values():
+                for sticker, count in set_data.get("stickers", {}).items():
+                    c = int(count)
+                    if c == 0:
+                        missing.append(sticker)
+                    elif c > 1:
+                        dupes[sticker] = c - 1
+        else:
+            dupes = parsed.get("dupes", {})
+            missing = parsed.get("missing", [])
+    except (json.JSONDecodeError, ValueError) as e:
+        await interaction.followup.send(f"That JSON had a tiny typo (`{e}`). Double-check that it wasn't cut off and try again!")
+        return
+
+    acct_name = account.strip() or "Main"
+    acct_data = update_from_scan(
+        interaction.user.id,
+        acct_name,
+        dupes,
+        missing
+    )
+
+    dupe_count = sum(acct_data["dupes"].values())
+    miss_count = len(acct_data["missing"])
+    sends_left = 5 - acct_data["sends_used"]
+    await interaction.followup.send(
+        f"✅ Imported **{acct_name}**! Saved **{dupe_count}** dupe stickers and **{miss_count}** missing stickers. Sends left today: **{sends_left}/5**."
+    )
+
 @bot.tree.command(name="scan_album", description="Upload an album screenshot or short video to update your dupes/needs")
 @app_commands.describe(
     media="Screenshot or short screen recording (.mp4/.mov/.png/.jpg)",
