@@ -104,3 +104,66 @@ def find_dupes(sticker_query: str) -> list[dict]:
                         "sends_left": 5 - sends_used,
                     })
     return matches
+
+def toggle_preferred(user_id: str, account: str, sticker: str) -> bool:
+    """Adds/removes a sticker from the account's preferred list. Returns True if now preferred."""
+    db = load_db()
+    acct = _get_account(db, str(user_id), account)
+    prefs = acct.setdefault("preferred", [])
+    if sticker in prefs:
+        prefs.remove(sticker)
+        is_pref = False
+    else:
+        prefs.append(sticker)
+        is_pref = True
+    save_db(db)
+    return is_pref
+
+
+def combine_accounts(user_id: str, account_names: list[str], need_mode: str = "any") -> dict:
+    """
+    Merges multiple accounts into a single anonymous HAVE/NEED snapshot.
+    need_mode: "any" (missing on at least one account) or "all" (missing on every selected account).
+    """
+    db = load_db()
+    uid = str(user_id)
+
+    merged_dupes: dict[str, int] = {}
+    missing_sets: list[set[str]] = []
+    preferred: set[str] = set()
+    final_for_set: set[str] = set()
+
+    for name in account_names:
+        acct = _get_account(db, uid, name)
+        # Sum dupes across accounts
+        for sticker, count in acct.get("dupes", {}).items():
+            merged_dupes[sticker] = merged_dupes.get(sticker, 0) + int(count)
+
+        # Track missing per account
+        missing_sets.append(set(acct.get("missing", [])))
+
+        # Track preferred stickers
+        preferred.update(acct.get("preferred", []))
+
+        # Detect "final sticker needed to complete set" (exactly 1 missing in set)
+        for set_data in acct.get("sets", {}).values():
+            stickers = set_data.get("stickers", {})
+            missing_in_set = [s for s, c in stickers.items() if int(c) == 0]
+            if len(missing_in_set) == 1:
+                final_for_set.add(missing_in_set[0])
+
+    if not missing_sets:
+        merged_missing = []
+    elif need_mode == "all":
+        merged_missing = sorted(set.intersection(*missing_sets))
+    else:
+        merged_missing = sorted(set.union(*missing_sets))
+
+    return {
+        "dupes": merged_dupes,
+        "missing": merged_missing,
+        "preferred": sorted(preferred),
+        "final_for_set": sorted(final_for_set),
+    }
+
+
