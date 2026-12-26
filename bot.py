@@ -322,6 +322,67 @@ async def scan_album(
         f"Log a trade anytime with `/traded` or search dupes with `/who_has`!"
     )
 
+class AlbumFlipView(discord.ui.View):
+    def __init__(self, acct_name: str, sets_dict: dict, start_index: int = 0):
+        super().__init__(timeout=180)
+        self.acct_name = acct_name
+        # Sort numerically: "1", "2", ..., "22"
+        self.set_keys = sorted(sets_dict.keys(), key=lambda k: int(k))
+        self.sets_dict = sets_dict
+        self.index = start_index
+
+    def build_embed(self) -> discord.Embed:
+        key = self.set_keys[self.index]
+        set_data = self.sets_dict[key]
+        set_name = set_data.get("name", f"Set {key}")
+        stickers = set_data.get("stickers", {})
+
+        lines = []
+        for sticker, count in stickers.items():
+            c = int(count)
+            if c == 0:
+                lines.append(f"❌ **{sticker}** — *Missing*")
+            elif c == 1:
+                lines.append(f"✅ {sticker} — `x1`")
+            else:
+                lines.append(f"✨ **{sticker}** — `+{c - 1} dupe` (total {c})")
+
+        embed = discord.Embed(
+            title=f"📖 {self.acct_name} • Set {key}: {set_name}",
+            description="\n".join(lines) or "No stickers in this set.",
+            color=0x9B59B6,
+        )
+        embed.set_footer(text=f"Page {self.index + 1} of {len(self.set_keys)}")
+        return embed
+
+    @discord.ui.button(label="◀ Prev", style=discord.ButtonStyle.secondary)
+    async def prev_page(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.index = (self.index - 1) % len(self.set_keys)
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    @discord.ui.button(label="Next ▶", style=discord.ButtonStyle.secondary)
+    async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.index = (self.index + 1) % len(self.set_keys)
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+
+@bot.tree.command(name="browse_album", description="Flip through your album set by set (Set 1–22).")
+@app_commands.describe(account="Account name (e.g., dyingxstar)")
+async def browse_album(interaction: discord.Interaction, account: str = "dyingxstar"):
+    await interaction.response.defer(ephemeral=True)
+    acct_name = account.strip() or "dyingxstar"
+    acct = get_account_summary(interaction.user.id, acct_name)
+    sets_dict = acct.get("sets", {})
+
+    if not sets_dict:
+        await interaction.followup.send(
+            f"No set breakdown found for **{acct_name}** yet. Re-run `/import_album` with your `.json` file!"
+        )
+        return
+
+    view = AlbumFlipView(acct_name, sets_dict)
+    await interaction.followup.send(embed=view.build_embed(), view=view)
+
 @bot.tree.command(name="my_album", description="View your saved dupes, missing stickers, and daily sends.")
 @app_commands.describe(account="Account name (e.g., dyingxstar)")
 async def my_album(interaction: discord.Interaction, account: str = "dyingxstar"):
