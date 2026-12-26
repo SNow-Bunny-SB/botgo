@@ -321,6 +321,13 @@ async def scan_album(
         f"Log a trade anytime with `/traded` or search dupes with `/who_has`!"
     )
 
+@bot.tree.command(name="my_album", description="View your saved dupes, missing stickers, and daily sends.")
+@app_commands.describe(account="Account name (e.g., dyingxstar)")
+async def my_album(interaction: discord.Interaction, account: str = "Main"):
+    await interaction.response.defer(ephemeral=True)
+    summary = get_account_summary(interaction.user.id, account.strip() or "Main")
+    await interaction.followup.send(summary)
+
 @bot.tree.command(name="traded", description="Log a completed trade (even with a stranger!) to update your album")
 @app_commands.describe(
     gave="The sticker you sent (e.g. Red Skull 4★)",
