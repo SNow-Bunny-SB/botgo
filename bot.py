@@ -249,6 +249,10 @@ async def scan_album(
             missing
         )
 
+    except Exception as e:
+            await interaction.followup.send(f"Couldn't parse that album clip cleanly yet (`{e}`). Try a clearer screenshot or shorter clip!")
+            return
+    
     dupe_count = sum(acct_data["dupes"].values())
     miss_count = len(acct_data["missing"])
     sends_left = 5 - acct_data["sends_used"]
