@@ -181,7 +181,8 @@ async def trade_card(
     await interaction.response.send_message(file=file, view=view)
 import json
 from google.genai import types
-from albums import update_from_scan, log_trade, get_account_summary, find_dupes
+from albums import update_from_scan, log_trade, get_account_summary, find_dupes, combine_accounts, toggle_preferred
+from card_generator import load_themes, render_have_need_card
 
 @bot.tree.command(name="import_album", description="Import an album from a .json file (full sets or dupes/missing).")
 @app_commands.describe(account="Account name (e.g., dyingxstar)", file="Upload your album .json file")
