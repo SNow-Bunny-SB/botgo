@@ -183,11 +183,12 @@ import json
 from google.genai import types
 from albums import update_from_scan, log_trade, get_account_summary, find_dupes
 
-@bot.tree.command(name="import_album", description="Import an album directly from JSON (full sets or dupes/missing).")
-@app_commands.describe(account="Account name (e.g., dyingxstar)", data="Paste your album JSON here")
-async def import_album(interaction: discord.Interaction, account: str, data: str):
+@bot.tree.command(name="import_album", description="Import an album from a .json file (full sets or dupes/missing).")
+@app_commands.describe(account="Account name (e.g., dyingxstar)", file="Upload your album .json file")
+async def import_album(interaction: discord.Interaction, account: str, file: discord.Attachment):
     await interaction.response.defer(ephemeral=True)
-    text = data.strip()
+    raw = await file.read()
+    text = raw.decode("utf-8").strip()
     dupes = {}
     missing = []
 
@@ -204,9 +205,24 @@ async def import_album(interaction: discord.Interaction, account: str, data: str
         else:
             dupes = parsed.get("dupes", {})
             missing = parsed.get("missing", [])
-    except (json.JSONDecodeError, ValueError) as e:
-        await interaction.followup.send(f"That JSON had a tiny typo (`{e}`). Double-check that it wasn't cut off and try again!")
+    except (json.JSONDecodeError, ValueError, UnicodeDecodeError) as e:
+        await interaction.followup.send(f"That JSON file had a tiny typo (`{e}`). Double-check it and try again!")
         return
+
+    acct_name = account.strip() or "Main"
+    acct_data = update_from_scan(
+        interaction.user.id,
+        acct_name,
+        dupes,
+        missing
+    )
+
+    dupe_count = sum(acct_data["dupes"].values())
+    miss_count = len(acct_data["missing"])
+    sends_left = 5 - acct_data["sends_used"]
+    await interaction.followup.send(
+        f"✅ Imported **{acct_name}**! Saved **{dupe_count}** dupe stickers and **{miss_count}** missing stickers. Sends left today: **{sends_left}/5**."
+    )
 
     acct_name = account.strip() or "Main"
     acct_data = update_from_scan(
