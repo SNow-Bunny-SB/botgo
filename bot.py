@@ -323,10 +323,49 @@ async def scan_album(
 
 @bot.tree.command(name="my_album", description="View your saved dupes, missing stickers, and daily sends.")
 @app_commands.describe(account="Account name (e.g., dyingxstar)")
-async def my_album(interaction: discord.Interaction, account: str = "Main"):
+async def my_album(interaction: discord.Interaction, account: str = "dyingxstar"):
     await interaction.response.defer(ephemeral=True)
-    summary = get_account_summary(interaction.user.id, account.strip() or "Main")
-    await interaction.followup.send(summary)
+    acct_name = account.strip() or "dyingxstar"
+    acct = get_account_summary(interaction.user.id, acct_name)
+
+    dupes = acct.get("dupes", {})
+    missing = acct.get("missing", [])
+    sends_used = acct.get("sends_used", 0)
+    sends_left = max(0, 5 - sends_used)
+    total_dupes = sum(dupes.values())
+
+    embed = discord.Embed(
+        title=f"🎴 {acct_name}'s Album",
+        color=0x9B59B6,
+    )
+    embed.add_field(name="Dupes", value=f"**{total_dupes}** total ({len(dupes)} unique)", inline=True)
+    embed.add_field(name="Missing", value=f"**{len(missing)}** stickers", inline=True)
+    embed.add_field(name="Sends Left", value=f"**{sends_left}/5** today", inline=True)
+
+    # Missing stickers list
+    if missing:
+        missing_text = "\n".join(f"• {s}" for s in missing)
+        if len(missing_text) > 1000:
+            missing_text = missing_text[:990] + "\n…"
+    else:
+        missing_text = "🎉 Album complete! No missing stickers."
+    embed.add_field(name="❌ Missing Stickers", value=missing_text, inline=False)
+
+    # Top dupes preview (sorted highest count first)
+    if dupes:
+        sorted_dupes = sorted(dupes.items(), key=lambda x: (-x[1], x[0]))
+        dupes_lines = [f"• **{name}** ×{count}" for name, count in sorted_dupes]
+        dupes_text = ""
+        for line in dupes_lines:
+            if len(dupes_text) + len(line) + 1 > 980:
+                dupes_text += "\n… *(more dupes saved)*"
+                break
+            dupes_text += f"{line}\n"
+    else:
+        dupes_text = "No dupes saved yet."
+    embed.add_field(name="✨ Dupes (Highest First)", value=dupes_text.strip(), inline=False)
+
+    await interaction.followup.send(embed=embed)
 
 @bot.tree.command(name="traded", description="Log a completed trade (even with a stranger!) to update your album")
 @app_commands.describe(
