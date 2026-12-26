@@ -366,7 +366,7 @@ async def my_album(interaction: discord.Interaction, account: str = "dyingxstar"
     embed.add_field(name="✨ Dupes (Highest First)", value=dupes_text.strip(), inline=False)
 
     await interaction.followup.send(embed=embed)
-
+    
 @bot.tree.command(name="traded", description="Log a completed trade (even with a stranger!) to update your album")
 @app_commands.describe(
     gave="The sticker you sent (e.g. Red Skull 4★)",
