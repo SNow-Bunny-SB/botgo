@@ -229,7 +229,8 @@ async def import_album(interaction: discord.Interaction, account: str, file: dis
         interaction.user.id,
         acct_name,
         dupes,
-        missing
+        missing,
+        sets=parsed.get("sets")
     )
 
     dupe_count = sum(acct_data["dupes"].values())
