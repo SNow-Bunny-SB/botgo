@@ -384,6 +384,38 @@ async def browse_album(interaction: discord.Interaction, account: str = "dyingxs
     view = AlbumFlipView(acct_name, sets_dict)
     await interaction.followup.send(embed=view.build_embed(), view=view)
 
+@bot.tree.command(
+    name="export_card",
+    description="Generate a downloadable HAVE/NEED PNG (combine multiple accounts safely).",
+)
+@app_commands.describe(
+    accounts="Comma-separated account names to combine (e.g., dyingxstar, alt1)",
+    theme="Theme ID (e.g., palette_01 through palette_09)",
+    include_final="Highlight the final missing sticker needed to complete a set?",
+    public="Post publicly in the channel?",
+)
+async def export_card(
+    interaction: discord.Interaction,
+    accounts: str = "dyingxstar",
+    theme: str = "palette_01",
+    include_final: bool = True,
+    public: bool = False,
+):
+    await interaction.response.defer(ephemeral=not public)
+    acct_list = [a.strip() for a in accounts.split(",") if a.strip()]
+    merged = combine_accounts(interaction.user.id, acct_list, need_mode="any")
+
+    buf = render_have_need_card(
+        merged=merged,
+        theme_id=theme.strip(),
+        show_final_badge=include_final,
+    )
+    file = discord.File(buf, filename="botgo_have_need.png")
+    await interaction.followup.send(
+        content="Here's your **HAVE / NEED** card—right-click or save to share anywhere!",
+        file=file,
+    )
+
 @bot.tree.command(name="my_album", description="View your saved dupes, missing stickers, and daily sends.")
 @app_commands.describe(account="Account name (e.g., dyingxstar)")
 async def my_album(interaction: discord.Interaction, account: str = "dyingxstar"):
