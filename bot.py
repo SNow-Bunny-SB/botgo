@@ -218,20 +218,36 @@ async def scan_album(
             ]
         )
         text = resp.text.strip()
-        if text.startswith("```"):
-            text = text.strip("`").replace("json", "", 1).strip()
-        parsed = json.loads(text)
-    except Exception as e:
-        await interaction.followup.send(f"Couldn't parse that album clip cleanly yet (`{e}`). Try a clearer screenshot or shorter clip!")
-        return
-
-    acct_name = account.strip() or "Main"
-    acct_data = update_from_scan(
-        interaction.user.id,
-        acct_name,
-        parsed.get("dupes", {}),
-        parsed.get("missing", [])
-    )
+        dupes = {}
+        missing = []
+    
+        if text.startswith("{"):
+            try:
+                parsed = json.loads(text)
+                if "sets" in parsed:
+                    # Full album JSON format (total counts per sticker)
+                    for set_data in parsed["sets"].values():
+                        for sticker, count in set_data.get("stickers", {}).items():
+                            c = int(count)
+                            if c == 0:
+                                missing.append(sticker)
+                            elif c > 1:
+                                dupes[sticker] = c - 1
+                else:
+                    # Simple dupes/missing JSON format
+                    dupes = parsed.get("dupes", {})
+                    missing = parsed.get("missing", [])
+            except (json.JSONDecodeError, ValueError) as e:
+                await interaction.followup.send(f"That JSON had a tiny typo (`{e}`). Double-check that it wasn't cut off and try again!")
+                return
+    
+        acct_name = account.strip() or "Main"
+        acct_data = update_from_scan(
+            interaction.user.id,
+            acct_name,
+            dupes,
+            missing
+        )
 
     dupe_count = sum(acct_data["dupes"].values())
     miss_count = len(acct_data["missing"])
