@@ -222,24 +222,24 @@ async def scan_album(
         missing = []
     
         if text.startswith("{"):
-            try:
-                parsed = json.loads(text)
-                if "sets" in parsed:
-                    # Full album JSON format (total counts per sticker)
-                    for set_data in parsed["sets"].values():
-                        for sticker, count in set_data.get("stickers", {}).items():
-                            c = int(count)
-                            if c == 0:
-                                missing.append(sticker)
-                            elif c > 1:
-                                dupes[sticker] = c - 1
-                else:
-                    # Simple dupes/missing JSON format
-                    dupes = parsed.get("dupes", {})
-                    missing = parsed.get("missing", [])
-            except (json.JSONDecodeError, ValueError) as e:
-                await interaction.followup.send(f"That JSON had a tiny typo (`{e}`). Double-check that it wasn't cut off and try again!")
-                return
+                try:
+                    parsed = json.loads(text)
+                    if "sets" in parsed:
+                        # Full album JSON format (total counts per sticker)
+                        for set_data in parsed["sets"].values():
+                            for sticker, count in set_data.get("stickers", {}).items():
+                                c = int(count)
+                                if c == 0:
+                                    missing.append(sticker)
+                                elif c > 1:
+                                    dupes[sticker] = c - 1
+                    else:
+                        # Simple dupes/missing JSON format
+                        dupes = parsed.get("dupes", {})
+                        missing = parsed.get("missing", [])
+                except (json.JSONDecodeError, ValueError) as e:
+                    await interaction.followup.send(f"That JSON had a tiny typo (`{e}`). Double-check that it wasn't cut off and try again!")
+                    return
     
         acct_name = account.strip() or "Main"
         acct_data = update_from_scan(
