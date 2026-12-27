@@ -7,23 +7,19 @@ THEMES_DIR = os.path.join("assets", "themes")
 THEMES_JSON = os.path.join(THEMES_DIR, "themes.json")
 
 
+def _hex_to_rgba(hex_str: str, alpha: int = 255) -> tuple[int, int, int, int]:
+    h = hex_str.lstrip("#")
+    if len(h) == 6:
+        return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), alpha)
+    return (19, 19, 26, alpha)
+
+
 def load_themes() -> list[dict]:
     if os.path.exists(THEMES_JSON):
         with open(THEMES_JSON, "r", encoding="utf-8") as f:
             data = json.load(f)
-            return data if isinstance(data, list) else data.get("themes", [])
-    # Fallback theme if themes.json isn't uploaded yet
-    return [
-        {
-            "id": "palette_01",
-            "name": "Stealth Dark",
-            "file": "palette_01.png",
-            "bg_color": "#13131A",
-            "text_color": "#FFFFFF",
-            "accent_color": "#9B59B6",
-            "secondary_color": "#2C2C3A",
-        }
-    ]
+            return data.get("color_palettes", [])
+    return []
 
 
 def _get_font(size: int, bold: bool = False):
@@ -45,49 +41,65 @@ def render_have_need_card(
     max_items: int = 12,
 ) -> io.BytesIO:
     themes = load_themes()
-    theme = next((t for t in themes if t.get("id") == theme_id), themes[0])
+    theme = next((t for t in themes if t.get("id") == theme_id), None)
 
-    width, height = 1080, 1080
-    bg_path = os.path.join(THEMES_DIR, theme.get("file", f"{theme_id}.png"))
+    if theme:
+        colors = theme.get("colors", {})
+        bg_hex = colors.get("bg", "#13131A")
+        card_hex = colors.get("card_bg", "#1E1E28")
+        text_color = colors.get("text", "#FFFFFF")
+        accent = colors.get("accent", "#9B59B6")
+        secondary = colors.get("secondary", "#6C2DC7")
+        asset_file = theme.get("asset_file", f"{theme_id}.png")
+    else:
+        bg_hex, card_hex, text_color, accent, secondary = "#13131A", "#1E1E28", "#FFFFFF", "#9B59B6", "#6C2DC7"
+        asset_file = f"{theme_id}.png"
+
+    # 16:9 widescreen canvas matching themes.json aspect_ratio_lock
+    width, height = 1600, 900
+    bg_path = os.path.join(THEMES_DIR, asset_file)
 
     if os.path.exists(bg_path):
-        img = Image.open(bg_path).convert("RGBA").resize((width, height))
+        base = Image.open(bg_path).convert("RGBA").resize((width, height))
     else:
-        img = Image.new("RGBA", (width, height), theme.get("bg_color", "#13131A"))
+        base = Image.new("RGBA", (width, height), _hex_to_rgba(bg_hex, 255))
 
-    draw = ImageDraw.Draw(img)
-    text_color = theme.get("text_color", "#FFFFFF")
-    accent = theme.get("accent_color", "#9B59B6")
-    panel_fill = (18, 18, 26, 210)  # Semi-transparent dark card backing
+    # Draw translucent comic panels onto an overlay layer so alpha blends properly
+    overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
 
-    font_title = _get_font(56, bold=True)
-    font_hdr = _get_font(34, bold=True)
-    font_item = _get_font(26, bold=False)
-    font_small = _get_font(20, bold=False)
+    panel_fill = _hex_to_rgba(card_hex, 195)   # Translucent so background art shows through
+    header_fill = _hex_to_rgba(card_hex, 225)
+    accent_rgba = _hex_to_rgba(accent, 255)
+    secondary_rgba = _hex_to_rgba(secondary, 255)
 
-    # Header
-    draw.rectangle([40, 36, width - 40, 128], fill=panel_fill, outline=accent, width=3)
-    draw.text((70, 52), title.upper(), fill=text_color, font=font_title)
+    font_title = _get_font(48, bold=True)
+    font_hdr = _get_font(30, bold=True)
+    font_item = _get_font(24, bold=False)
+    font_small = _get_font(18, bold=False)
+
+    # Header bar
+    draw.rounded_rectangle([40, 28, width - 40, 110], radius=14, fill=header_fill, outline=accent_rgba, width=4)
+    draw.text((70, 42), title.upper(), fill=text_color, font=font_title)
 
     # Left Panel: I HAVE
-    draw.rectangle([40, 160, 525, height - 80], fill=panel_fill, outline=accent, width=3)
-    draw.text((68, 182), "I HAVE (DUPES)", fill=accent, font=font_hdr)
+    draw.rounded_rectangle([40, 134, 780, height - 62], radius=14, fill=panel_fill, outline=accent_rgba, width=3)
+    draw.text((68, 152), "I HAVE (DUPES)", fill=accent, font=font_hdr)
 
     sorted_dupes = sorted(merged.get("dupes", {}).items(), key=lambda x: (-x[1], x[0]))[:max_items]
-    y = 242
+    y = 204
     for name, count in sorted_dupes:
         prefix = "♥ " if name in merged.get("preferred", []) else "• "
         draw.text((68, y), f"{prefix}{name}  ×{count}", fill=text_color, font=font_item)
-        y += 58
+        y += 50
 
     if not sorted_dupes:
-        draw.text((68, y), "No duplicates saved.", fill="#AAAAAA", font=font_item)
+        draw.text((68, y), "No duplicates saved.", fill=text_color, font=font_item)
 
     # Right Panel: I NEED
-    draw.rectangle([555, 160, width - 40, height - 80], fill=panel_fill, outline=accent, width=3)
-    draw.text((583, 182), "I NEED (MISSING)", fill=accent, font=font_hdr)
+    draw.rounded_rectangle([820, 134, width - 40, height - 62], radius=14, fill=panel_fill, outline=secondary_rgba, width=3)
+    draw.text((848, 152), "I NEED (MISSING)", fill=accent, font=font_hdr)
 
-    # Pin preferred & final-for-set stickers to the top
     prefs = set(merged.get("preferred", []))
     finals = set(merged.get("final_for_set", [])) if show_final_badge else set()
     sorted_missing = sorted(
@@ -95,24 +107,20 @@ def render_have_need_card(
         key=lambda s: (0 if s in finals else 1, 0 if s in prefs else 1, s),
     )[:max_items]
 
-    y = 242
+    y = 204
     for name in sorted_missing:
-        badge = ""
-        if name in finals:
-            badge += " [FINAL]"
-        if name in prefs:
-            badge = "♥ " + name + badge
-        else:
-            badge = "• " + name + badge
-        draw.text((583, y), badge, fill=text_color, font=font_item)
-        y += 58
+        badge = " [FINAL]" if name in finals else ""
+        prefix = "♥ " if name in prefs else "• "
+        draw.text((848, y), f"{prefix}{name}{badge}", fill=text_color, font=font_item)
+        y += 50
 
     if not sorted_missing:
-        draw.text((583, y), "Album complete!", fill="#6CE5B1", font=font_item)
+        draw.text((848, y), "Album complete!", fill=accent, font=font_item)
 
-    # Footer (no account names printed)
-    draw.text((48, height - 56), "Generated with BotGo!  •  1:1 Trades Welcome", fill="#CCCCCC", font=font_small)
+    # Footer
+    draw.text((48, height - 46), "Generated with BotGo!  •  1:1 Trades Welcome", fill=text_color, font=font_small)
 
+    img = Image.alpha_composite(base, overlay)
     buf = io.BytesIO()
     img.convert("RGB").save(buf, format="PNG")
     buf.seek(0)
