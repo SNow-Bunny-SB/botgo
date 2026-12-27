@@ -4,8 +4,8 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-THEMES_DIR = os.path.join(BASE_DIR, "assets", "themes")
-THEMES_JSON = os.path.join(THEMES_DIR, "themes.json")
+THEMES_DIR = BASE_DIR
+THEMES_JSON = os.path.join(BASE_DIR, "themes.json")
 
 
 def _hex_to_rgba(hex_str: str, alpha: int = 255) -> tuple[int, int, int, int]:
