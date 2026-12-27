@@ -426,19 +426,11 @@ async def export_card(
     )
     file = discord.File(buf, filename="botgo_have_need.png")
 
-    import os
-    from albums import load_db
-    db_keys = list(load_db().get(str(interaction.user.id), {}).keys())
-    themes_found = [t.get("id") for t in load_themes()]
-    debug = (
-        f"Accounts found: `{db_keys}`\n"
-        f"Themes loaded: `{themes_found}`\n"
-        f"Files in cwd: `{os.listdir('.')}`"
-    )
     await interaction.followup.send(
-        content=f"Here's your **HAVE / NEED** card—right-click or save to share anywhere!\n{debug}",
+        content="Here's your **HAVE / NEED** card—right-click or save to share anywhere!",
         file=file,
     )
+
 
 @bot.tree.command(name="my_album", description="View your saved dupes, missing stickers, and daily sends.")
 @app_commands.describe(account="Account name (e.g., dyingxstar)")
