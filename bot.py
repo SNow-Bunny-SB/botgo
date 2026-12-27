@@ -390,29 +390,53 @@ async def browse_album(interaction: discord.Interaction, account: str = "dyingxs
 )
 @app_commands.describe(
     accounts="Comma-separated account names to combine (e.g., dyingxstar, alt1)",
-    theme="Theme ID (e.g., palette_01 through palette_09)",
+    theme="Pick your comic-book theme",
     include_final="Highlight the final missing sticker needed to complete a set?",
     public="Post publicly in the channel?",
+)
+@app_commands.choices(
+    theme=[
+        app_commands.Choice(name="01 • Cherry Blossom & Charcoal", value="palette_01"),
+        app_commands.Choice(name="02 • Emerald, Forest & Royal Purple", value="palette_02"),
+        app_commands.Choice(name="03 • Neon Spider & Pitch Black", value="palette_03"),
+        app_commands.Choice(name="04 • Crimson & Chaos", value="palette_04"),
+        app_commands.Choice(name="05 • Claw & Cobalt", value="palette_05"),
+        app_commands.Choice(name="06 • Armor & Arc", value="palette_06"),
+        app_commands.Choice(name="07 • Cosmic Sovereign", value="palette_07"),
+        app_commands.Choice(name="08 • Toxic Alchemist", value="palette_08"),
+        app_commands.Choice(name="09 • Glacial Monarch", value="palette_09"),
+    ]
 )
 async def export_card(
     interaction: discord.Interaction,
     accounts: str = "dyingxstar",
-    theme: str = "palette_01",
+    theme: app_commands.Choice[str] | None = None,
     include_final: bool = True,
     public: bool = False,
 ):
     await interaction.response.defer(ephemeral=not public)
+    theme_id = theme.value if theme else "palette_01"
     acct_list = [a.strip() for a in accounts.split(",") if a.strip()]
     merged = combine_accounts(interaction.user.id, acct_list, need_mode="any")
 
     buf = render_have_need_card(
         merged=merged,
-        theme_id=theme.strip(),
+        theme_id=theme_id,
         show_final_badge=include_final,
     )
     file = discord.File(buf, filename="botgo_have_need.png")
+
+    import os
+    from albums import load_db
+    db_keys = list(load_db().get(str(interaction.user.id), {}).keys())
+    themes_found = [t.get("id") for t in load_themes()]
+    debug = (
+        f"Accounts found: `{db_keys}`\n"
+        f"Themes loaded: `{themes_found}`\n"
+        f"Files in cwd: `{os.listdir('.')}`"
+    )
     await interaction.followup.send(
-        content="Here's your **HAVE / NEED** card—right-click or save to share anywhere!",
+        content=f"Here's your **HAVE / NEED** card—right-click or save to share anywhere!\n{debug}",
         file=file,
     )
 
