@@ -3,7 +3,8 @@ import json
 import os
 from PIL import Image, ImageDraw, ImageFont
 
-THEMES_DIR = os.path.join("assets", "themes")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+THEMES_DIR = os.path.join(BASE_DIR, "assets", "themes")
 THEMES_JSON = os.path.join(THEMES_DIR, "themes.json")
 
 
